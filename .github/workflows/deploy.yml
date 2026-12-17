@@ -35,8 +35,8 @@ jobs:
             echo "::error::Add a repository secret named STATICRYPT_PASSWORD first. Nothing was published."
             exit 1
           fi
-          if [ ${#STATICRYPT_PASSWORD} -lt 14 ]; then
-            echo "::error::Use a password of at least 14 characters. Nothing was published."
+          if [ ${#STATICRYPT_PASSWORD} -lt 4 ]; then
+            echo "::error::Use a code of at least 4 characters. Nothing was published."
             exit 1
           fi
 
@@ -50,13 +50,13 @@ jobs:
             --remember 30 \
             --short \
             --template-title "Sim's Dashboard" \
-            --template-instructions "Enter your password to open the dashboard." \
+            --template-instructions "Enter your code to open the dashboard." \
             --template-button "Open" \
-            --template-placeholder "Password" \
+            --template-placeholder "4-digit code" \
             --template-remember "Keep me signed in on this device for 30 days" \
-            --template-error "That password didn't work." \
-            --template-color-primary "#C52B83" \
-            --template-color-secondary "#1E0A38"
+            --template-error "That code didn't work." \
+            --template-color-primary "#4A72B5" \
+            --template-color-secondary "#CFE6F5"
           cp src/logo.svg site/logo.svg
           if grep -q 'id="greet"' site/index.html; then
             echo "::error::Encrypted file still contains readable dashboard markup. Not publishing."
