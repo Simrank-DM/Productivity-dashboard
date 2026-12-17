@@ -511,6 +511,39 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   </div>
 </section>
 
+<!-- SYNC -->
+<section id="v-sync" class="bento" hidden>
+<style>
+.sstat{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.sstat i.dotb{width:12px;height:12px;border-radius:50%;flex:none}
+.sstat b{display:block;font-weight:700}
+.sform{display:grid;gap:10px}
+.sform label{font-size:13px;font-weight:600;display:grid;gap:6px}
+.sform .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.steps{margin:0;padding-left:20px;display:grid;gap:10px;font-size:14px}
+.steps code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px}
+</style>
+  <div class="card s7">
+    <div class="hd"><h2>Sync across devices</h2></div>
+    <div class="sstat"><i class="dotb" id="syDot"></i><div><b id="syTitle">Not connected</b><span class="sub" id="syMsg">Your data stays in this browser only.</span></div></div>
+    <div class="sform" id="syForm">
+      <label>Data repo<input type="text" id="syRepo" placeholder="Simrank-DM/dashboard-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>GitHub token<input type="password" id="syToken" placeholder="github_pat_…" autocomplete="off"></label>
+      <div class="row"><button class="btn" id="syConnect"><i class="bi bi-cloud-arrow-up"></i>Connect</button></div>
+    </div>
+    <div class="row" id="syOn" style="display:flex;gap:8px;flex-wrap:wrap" hidden><button class="btn" id="syNow"><i class="bi bi-arrow-repeat"></i>Sync now</button><button class="btn ghost" id="syOff">Disconnect this device</button></div>
+  </div>
+  <div class="card s5">
+    <div class="hd"><h2>How it works</h2></div>
+    <ol class="steps">
+      <li>Your data is saved as one file, <code>data.json</code>, in a private repo only you can see.</li>
+      <li>Every change saves a few seconds after you stop tapping. Opening the dashboard, or coming back to it, pulls the newest copy.</li>
+      <li>The token lives only in this browser. Connect each device once with the same repo and token.</li>
+      <li>If two devices change things at the same moment, the last save wins. Every save is a commit, so older versions are in the repo's history.</li>
+    </ol>
+  </div>
+</section>
+
 <!-- NOTES -->
 <section id="v-notes" class="bento" hidden>
 <style>
@@ -543,7 +576,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   </div>
 </section>
 
-<p class="sub" style="text-align:center;margin-top:22px">Saved in this browser. Hours come only from sessions you log with the timer.</p>
+<p class="sub" style="text-align:center;margin-top:22px">Saved in this browser, and to your GitHub data repo when Sync is on. Hours come only from sessions you log with the timer.</p>
 </div>
 </div>
 
@@ -583,7 +616,8 @@ if(!S.seeded4){for(const p of S.projects){const s=SEED.find(x=>x.id===p.id);if(s
 for(const t of S.tasks){if(!t.created){t.created=t.date||today();if(t.done)t.doneOn=t.date;delete t.date;}}
 S.water=S.water||{};S.mood=S.mood||{};S.sleep=S.sleep||{};S.fitness=S.fitness||[];S.blocks=S.blocks||[];S.notelist=S.notelist||[];S.notes=S.notes||{};
 if(S.dump&&S.dump.trim()){S.notelist.push({id:uid(),title:"Brain dump",body:S.dump,p:"",pinned:false,updated:Date.now()});S.dump="";}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+var ready=false;
+const save=()=>{if(ready)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(ready)queuePush();};
 save();
 const pById=id=>S.projects.find(p=>p.id===id);
 const mins=f=>S.sessions.filter(f).reduce((a,s)=>a+s.mins,0);
@@ -614,8 +648,8 @@ function addTask(inp,p,due,dueId){const v=$(inp).value.trim();if(!v)return;
 function bindAdd(inp,btn,fn){$(btn).onclick=fn;$(inp).onkeydown=e=>{if(e.key==="Enter")fn();};}
 
 /* nav */
-const NAV=()=>[{id:"home",name:"Home",icon:"bi-house"},"sep",...S.projects.map(p=>({id:p.id,name:p.name,icon:p.icon,color:p.color})),"sep",{id:"calendar",name:"Calendar",icon:"bi-calendar3"},{id:"tasks",name:"Task list",icon:"bi-list-check"},{id:"lists",name:"Lists",icon:"bi-bag-check"},{id:"notes",name:"Notes",icon:"bi-journal-bookmark"}];
-function route(){const h=location.hash.slice(1);if(["calendar","tasks","notes","lists"].includes(h)||pById(h))return h;return"home";}
+const NAV=()=>[{id:"home",name:"Home",icon:"bi-house"},"sep",...S.projects.map(p=>({id:p.id,name:p.name,icon:p.icon,color:p.color})),"sep",{id:"calendar",name:"Calendar",icon:"bi-calendar3"},{id:"tasks",name:"Task list",icon:"bi-list-check"},{id:"lists",name:"Lists",icon:"bi-bag-check"},{id:"notes",name:"Notes",icon:"bi-journal-bookmark"},"sep",{id:"sync",name:syncLabel(),icon:"bi-cloud-check",color:syncColor()}];
+function route(){const h=location.hash.slice(1);if(["calendar","tasks","notes","lists","sync"].includes(h)||pById(h))return h;return"home";}
 function nav(){
   const r=route();
   $("rail").innerHTML=`<span class="me" aria-hidden="true">S</span>`+NAV().map(n=>n==="sep"?`<div class="sep"></div>`:
@@ -962,6 +996,65 @@ for(const k of LK){const add=()=>{const v=$("li-"+k).value.trim();if(!v)return;
   bindAdd("li-"+k,"la-"+k,add);}
 const retDue=()=>S.lists.ret.filter(x=>!x.done&&x.by&&Math.round((parse(x.by)-parse(today()))/864e5)<=3);
 
+/* ---------- sync (GitHub) ---------- */
+const SK="sim-dashboard-sync";
+let SY;try{SY=JSON.parse(localStorage.getItem(SK))||{};}catch(e){SY={};}
+const saveSY=()=>{try{localStorage.setItem(SK,JSON.stringify(SY));}catch(e){}};
+let syState=SY.on?"ok":"off",syErr="",pushT=null,busy=false;
+function syncColor(){return{off:"",ok:"#6DBE8B",pending:"#E8B04A",busy:"#E8B04A",error:"#D9576F"}[syState]||"";}
+function syncLabel(){return{off:"Sync",ok:"Synced",pending:"Saving…",busy:"Syncing…",error:"Sync problem"}[syState];}
+const enc=t=>{const b=new TextEncoder().encode(t);let r="";for(let i=0;i<b.length;i+=32768)r+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(r);};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function gh(method,body,keep){
+  const url=`https://api.github.com/repos/${SY.repo}/contents/data.json`;
+  let r;try{r=await fetch(url,{method,cache:"no-store",keepalive:!!keep,headers:{Authorization:`Bearer ${SY.token}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});}
+  catch(e){throw new Error("Couldn't reach GitHub. Check your connection. (Sync works on your GitHub Pages site, not inside Claude.)");}
+  return r;
+}
+function why(r){return new Error({401:"GitHub didn't accept the token. Check it, or make a new one.",403:"The token can't write to this repo. Give it Contents: Read and write.",404:"Repo not found. Check the name, and that the token has access to it."}[r.status]||`GitHub error ${r.status}.`);}
+async function pull(){const r=await gh("GET");if(r.status===404){const rr=await fetch(`https://api.github.com/repos/${SY.repo}`,{headers:{Authorization:`Bearer ${SY.token}`}}).catch(()=>null);if(rr&&rr.ok){SY.sha=null;return null;}throw why(r);}
+  if(!r.ok)throw why(r);const j=await r.json();SY.sha=j.sha;return JSON.parse(dec(j.content));}
+async function push(keep){
+  const data={...S};delete data.timer;const body={message:`Dashboard update ${new Date().toISOString().slice(0,16).replace("T"," ")}`,content:enc(JSON.stringify(data))};
+  if(SY.sha)body.sha=SY.sha;
+  let r=await gh("PUT",body,keep&&body.content.length<60000);
+  if(r.status===409||r.status===422){await pull();if(SY.sha)body.sha=SY.sha;else delete body.sha;r=await gh("PUT",body);}
+  if(!r.ok)throw why(r);const j=await r.json();SY.sha=j.content.sha;SY.last=Date.now();saveSY();
+}
+function ensure(){for(const k of["water","mood","sleep","notes"])S[k]=S[k]||{};for(const k of["fitness","blocks","notelist","cepDone","habits","tasks","sessions","projects"])S[k]=S[k]||[];S.lists=S.lists||{todo:[],buy:[],ret:[]};}
+function queuePush(){if(!SY.on||!SY.token)return;syState="pending";syncUI();clearTimeout(pushT);pushT=setTimeout(doPush,4000);}
+async function doPush(keep){if(busy){clearTimeout(pushT);pushT=setTimeout(doPush,1500);return;}clearTimeout(pushT);pushT=null;busy=true;syState="busy";syncUI();
+  try{await push(keep);syState="ok";syErr="";}catch(e){syState="error";syErr=e.message;}busy=false;syncUI();}
+async function doPull(){if(!SY.on||!SY.token||busy||pushT)return;busy=true;syState="busy";syncUI();
+  try{const R=await pull();
+    if(!R){busy=false;await doPush();return;}
+    if((R.updatedAt||0)>(S.updatedAt||0)){const tm=S.timer;S=Object.assign(fresh(),R);S.timer=tm||S.timer;ensure();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}render();}
+    else if((S.updatedAt||0)>(R.updatedAt||0)){busy=false;await doPush();return;}
+    SY.last=Date.now();saveSY();syState="ok";syErr="";}
+  catch(e){syState="error";syErr=e.message;}
+  busy=false;syncUI();}
+function ago(t){if(!t)return"";const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString();}
+function syncUI(){
+  const r=$("rail").querySelector('a[href="#sync"] .pd');if(r)r.style.background=syncColor()||"transparent";
+  const a=$("rail").querySelector('a[href="#sync"]');if(a)a.dataset.tip=syncLabel();
+  if(route()!=="sync")return;
+  $("syDot").style.background=syncColor()||"var(--line)";
+  $("syTitle").textContent=SY.on?(syState==="error"?"Sync problem":syState==="ok"?`Synced with ${SY.repo}`:"Syncing…"):"Not connected";
+  $("syMsg").textContent=syState==="error"?syErr:SY.on?(SY.last?`Last synced ${ago(SY.last)}.`:""):"Your data stays in this browser only.";
+  $("syForm").hidden=!!SY.on;$("syOn").hidden=!SY.on;
+  if(!SY.on&&!$("syRepo").value)$("syRepo").value=SY.repo||"Simrank-DM/dashboard-data";
+}
+$("syConnect").onclick=async()=>{const repo=$("syRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),tok=$("syToken").value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){$("syRepo").focus();return;}if(!tok){$("syToken").focus();return;}
+  SY={repo,token:tok,on:true,sha:null};saveSY();$("syToken").value="";await doPull();
+  if(syState==="error"){const m=syErr;SY.on=false;saveSY();syState="error";syErr=m;}syncUI();nav();};
+$("syNow").onclick=async()=>{if(pushT){await doPush();}await doPull();syncUI();};
+$("syOff").onclick=()=>{SY={repo:SY.repo};saveSY();syState="off";syErr="";syncUI();nav();};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&pushT)doPush(true);else if(document.visibilityState==="visible")doPull();});
+setInterval(()=>{if(route()==="sync")syncUI();},30000);
+setInterval(()=>{if(document.visibilityState==="visible")doPull();},60000);
+addEventListener("focus",()=>doPull());
+
 /* ---------- timer ---------- */
 const C=458.67;
 function pres(){$("pres").innerHTML=[25,50,90].map(m=>`<button class="pre ${S.preset===m?"on":""}" data-m="${m}">${m}m</button>`).join("");}
@@ -980,13 +1073,15 @@ setInterval(tick,500);
 
 function render(){
   const r=route();nav();selects();
-  $("v-home").hidden=r!=="home";$("v-proj").hidden=!pById(r)||r==="cep";$("v-cep").hidden=r!=="cep";$("v-cal").hidden=r!=="calendar";$("v-tasks").hidden=r!=="tasks";$("v-notes").hidden=r!=="notes";$("v-lists").hidden=r!=="lists";
-  if(r==="home")home();else if(r==="calendar")calRender();else if(r==="tasks")all();else if(r==="notes")notes();else if(r==="lists")lists();else if(r==="cep")cep();else proj(r);
+  $("v-home").hidden=r!=="home";$("v-proj").hidden=!pById(r)||r==="cep";$("v-cep").hidden=r!=="cep";$("v-cal").hidden=r!=="calendar";$("v-tasks").hidden=r!=="tasks";$("v-notes").hidden=r!=="notes";$("v-lists").hidden=r!=="lists";$("v-sync").hidden=r!=="sync";
+  if(r==="home")home();else if(r==="calendar")calRender();else if(r==="tasks")all();else if(r==="notes")notes();else if(r==="lists")lists();else if(r==="sync")syncUI();else if(r==="cep")cep();else proj(r);
   pres();tick();
 }
 let last=route();
 addEventListener("hashchange",()=>{const r=route();if(r!==last){scrollTo(0,0);last=r;}render();});
 render();
+ready=true;
+if(SY.on&&SY.token)doPull();
 }
 </script>
 </body>
