@@ -470,6 +470,47 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
   </div>
 </section>
 
+<!-- LISTS -->
+<section id="v-lists" class="bento" hidden>
+<style>
+.lcard{--c:#A8CBE8}
+.lcard .lh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.lcard .li{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--c) 55%,var(--card));color:#2F3340}
+.lcard h2{font-size:21px}
+.lcard .lcount{margin-left:auto;font-size:13px;color:var(--muted)}
+.litems{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lit{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--c) 14%,var(--card));border-radius:14px;padding:9px 6px 9px 12px}
+.lit .chk{border-color:color-mix(in srgb,var(--c) 75%,#2F3340)}
+.lit .chk.on{background:color-mix(in srgb,var(--c) 60%,#2F3340);border-color:transparent}
+.lit.done .n{color:var(--muted);text-decoration:line-through}
+.lit .m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin-top:2px}
+.lit .m .late{color:#B4475F;font-weight:600}
+.lit .m .soon{color:#9A6A00;font-weight:600}
+.lform{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+.lform .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
+.lfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+.lfoot button{flex:none;white-space:nowrap;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+</style>
+  <div class="card lcard s4" style="--c:#A8CBE8">
+    <div class="lh"><span class="li"><i class="bi bi-check2-square"></i></span><h2>To do</h2><span class="lcount" id="lc-todo"></span></div>
+    <ul class="litems" id="ll-todo"></ul>
+    <div class="lform"><input type="text" id="li-todo" placeholder="Add a to-do"><button class="btn" id="la-todo">Add</button></div>
+    <div class="lfoot"><span class="sub">Quick personal to-dos, outside your projects.</span><button data-clear="todo">Clear done</button></div>
+  </div>
+  <div class="card lcard s4" style="--c:#F5D58E">
+    <div class="lh"><span class="li"><i class="bi bi-bag"></i></span><h2>To buy</h2><span class="lcount" id="lc-buy"></span></div>
+    <ul class="litems" id="ll-buy"></ul>
+    <div class="lform"><input type="text" id="li-buy" placeholder="What do you need?"><div class="two"><input type="text" id="ls-buy" placeholder="Store (optional)"><button class="btn" id="la-buy">Add</button></div></div>
+    <div class="lfoot"><span></span><button data-clear="buy">Clear bought</button></div>
+  </div>
+  <div class="card lcard s4" style="--c:#F2B8C6">
+    <div class="lh"><span class="li"><i class="bi bi-arrow-return-left"></i></span><h2>To return</h2><span class="lcount" id="lc-ret"></span></div>
+    <ul class="litems" id="ll-ret"></ul>
+    <div class="lform"><input type="text" id="li-ret" placeholder="Item to return"><div class="two"><input type="text" id="ls-ret" placeholder="Store"><input type="date" id="ld-ret" aria-label="Return by"></div><button class="btn" id="la-ret">Add</button></div>
+    <div class="lfoot"><span class="sub">Return-by dates show on Home and in Calendar.</span><button data-clear="ret">Clear returned</button></div>
+  </div>
+</section>
+
 <!-- NOTES -->
 <section id="v-notes" class="bento" hidden>
 <style>
@@ -573,8 +614,8 @@ function addTask(inp,p,due,dueId){const v=$(inp).value.trim();if(!v)return;
 function bindAdd(inp,btn,fn){$(btn).onclick=fn;$(inp).onkeydown=e=>{if(e.key==="Enter")fn();};}
 
 /* nav */
-const NAV=()=>[{id:"home",name:"Home",icon:"bi-house"},"sep",...S.projects.map(p=>({id:p.id,name:p.name,icon:p.icon,color:p.color})),"sep",{id:"calendar",name:"Calendar",icon:"bi-calendar3"},{id:"tasks",name:"Task list",icon:"bi-list-check"},{id:"notes",name:"Notes",icon:"bi-journal-bookmark"}];
-function route(){const h=location.hash.slice(1);if(["calendar","tasks","notes"].includes(h)||pById(h))return h;return"home";}
+const NAV=()=>[{id:"home",name:"Home",icon:"bi-house"},"sep",...S.projects.map(p=>({id:p.id,name:p.name,icon:p.icon,color:p.color})),"sep",{id:"calendar",name:"Calendar",icon:"bi-calendar3"},{id:"tasks",name:"Task list",icon:"bi-list-check"},{id:"lists",name:"Lists",icon:"bi-bag-check"},{id:"notes",name:"Notes",icon:"bi-journal-bookmark"}];
+function route(){const h=location.hash.slice(1);if(["calendar","tasks","notes","lists"].includes(h)||pById(h))return h;return"home";}
 function nav(){
   const r=route();
   $("rail").innerHTML=`<span class="me" aria-hidden="true">S</span>`+NAV().map(n=>n==="sep"?`<div class="sep"></div>`:
@@ -632,7 +673,7 @@ function home(){
   const bloom=S.habits.filter(h=>h.done.includes(T)).length;
   $("hdate").textContent=`${d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})} · ${bloom} of ${S.habits.length} in bloom`;
   const tt=S.tasks.filter(t=>t.done?t.doneOn===T:(!t.due||t.due<=T)).sort((a,b)=>a.done-b.done||(a.due||"9").localeCompare(b.due||"9"));
-  $("pills").innerHTML=`<span class="pill"><i class="bi bi-check2-circle"></i><b>${tt.filter(x=>x.done).length}/${tt.length}</b> tasks</span><span class="pill"><i class="bi bi-stopwatch"></i><b>${fm(mins(s=>s.date===T))}</b> focused</span><span class="pill"><i class="bi bi-droplet"></i><b>${S.water[T]||0}/8</b> water</span>`;
+  $("pills").innerHTML=`<span class="pill"><i class="bi bi-check2-circle"></i><b>${tt.filter(x=>x.done).length}/${tt.length}</b> tasks</span><span class="pill"><i class="bi bi-stopwatch"></i><b>${fm(mins(s=>s.date===T))}</b> focused</span><span class="pill"><i class="bi bi-droplet"></i><b>${S.water[T]||0}/8</b> water</span>${retDue().length?`<a class="pill" href="#lists" style="text-decoration:none;color:#8A2E4B"><i class="bi bi-arrow-return-left"></i><b>${retDue().length}</b> return${retDue().length>1?"s":""} due soon</a>`:""}`;
   scene();
   /* habits */
   const ds=week();
@@ -738,7 +779,7 @@ function weekR(){
   $("calT").textContent=`${a.getDate()} ${a.toLocaleDateString(undefined,{month:"short"})} – ${b.getDate()} ${b.toLocaleDateString(undefined,{month:"short"})}`;
   let h=`<div></div>`+ds.map(d=>`<div class="dh ${iso(d)===T?"t":""}">${d.toLocaleDateString(undefined,{weekday:"short"})}<b>${d.getDate()}</b></div>`).join("");
   h+=`<div class="sub" style="font-size:10.5px;text-align:right;padding:6px 8px 0 0">tasks</div>`+ds.map(d=>{const k=iso(d);
-    return`<div class="allday">${S.tasks.filter(t=>t.due===k).map(t=>{const p=pById(t.p);return`<span style="${p?`background:color-mix(in srgb,${p.color} 45%,var(--card))`:""};${t.done?"text-decoration:line-through;opacity:.6":""}" title="${esc(t.text)}">${esc(t.text)}</span>`;}).join("")}</div>`;}).join("");
+    return`<div class="allday">${S.lists.ret.filter(x=>x.by===k).map(x=>`<span style="background:color-mix(in srgb,#F2B8C6 55%,var(--card));${x.done?"text-decoration:line-through;opacity:.6":""}" title="Return: ${esc(x.text)}">Return: ${esc(x.text)}</span>`).join("")}${S.tasks.filter(t=>t.due===k).map(t=>{const p=pById(t.p);return`<span style="${p?`background:color-mix(in srgb,${p.color} 45%,var(--card))`:""};${t.done?"text-decoration:line-through;opacity:.6":""}" title="${esc(t.text)}">${esc(t.text)}</span>`;}).join("")}</div>`;}).join("");
   h+=`<div class="hours">${Array.from({length:H1-H0},(_,i)=>`<div>${i?fmtT((H0+i)*60):""}</div>`).join("")}</div>`;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
   h+=ds.map(d=>{const k=iso(d);
@@ -891,6 +932,36 @@ let cst;$("cNotes").oninput=e=>{S.notes.cep=e.target.value;save();$("cSv").textC
 $("cFocus").onclick=()=>{$("tProj").value="cep";location.hash="home";setTimeout(()=>$("timer").scrollIntoView({behavior:"smooth",block:"center"}),80);};
 
 /* timer */
+/* ---------- lists ---------- */
+S.lists=S.lists||{todo:[],buy:[],ret:[]};
+const LK=["todo","buy","ret"];
+function lmeta(k,x){
+  const m=[];if(x.store)m.push(`<span><i class="bi bi-shop"></i> ${esc(x.store)}</span>`);
+  if(k==="ret"&&x.by&&!x.done){const d=Math.round((parse(x.by)-parse(today()))/864e5),f=parse(x.by).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+    m.push(d<0?`<span class="late">Return window passed · ${f}</span>`:d===0?`<span class="late">Return today</span>`:d<=3?`<span class="soon">Return by ${f} · ${d}d left</span>`:`<span>Return by ${f}</span>`);}
+  else if(k==="ret"&&x.by)m.push(`<span>by ${parse(x.by).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span>`);
+  return m.length?`<div class="m">${m.join("")}</div>`:"";
+}
+function lists(){
+  for(const k of LK){const L=S.lists[k];
+    const open=L.filter(x=>!x.done).sort((a,b)=>k==="ret"?(a.by||"9").localeCompare(b.by||"9"):0),dn=L.filter(x=>x.done).slice(-5).reverse();
+    $("lc-"+k).textContent=`${open.length} left`;
+    $("ll-"+k).innerHTML=(open.length?"":`<li class="empty">${{todo:"All clear.",buy:"Nothing to buy.",ret:"Nothing to return."}[k]}</li>`)+[...open,...dn].map(x=>`<li class="lit ${x.done?"done":""}"><button class="chk ${x.done?"on":""}" data-lt="${k}:${x.id}" aria-label="Mark done"></button><div class="tx"><div class="n">${esc(x.text)}</div>${lmeta(k,x)}</div><button class="x" data-ld="${k}:${x.id}" aria-label="Delete"><i class="bi bi-x-lg"></i></button></li>`).join("");
+  }
+}
+$("v-lists").addEventListener("click",e=>{
+  const t=e.target.closest("[data-lt]"),d=e.target.closest("[data-ld]"),c=e.target.closest("[data-clear]");
+  if(t){const[k,id]=t.dataset.lt.split(":"),x=S.lists[k].find(y=>y.id===id);x.done=!x.done;x.doneOn=x.done?today():undefined;}
+  if(d){const[k,id]=d.dataset.ld.split(":");S.lists[k]=S.lists[k].filter(y=>y.id!==id);}
+  if(c){const k=c.dataset.clear;S.lists[k]=S.lists[k].filter(y=>!y.done);}
+  if(t||d||c){save();lists();}
+});
+for(const k of LK){const add=()=>{const v=$("li-"+k).value.trim();if(!v)return;
+  const x={id:uid(),text:v,done:false,created:today()};if($("ls-"+k)){x.store=$("ls-"+k).value.trim();}if(k==="ret")x.by=$("ld-ret").value;
+  S.lists[k].push(x);$("li-"+k).value="";if(k==="ret")$("ld-ret").value="";save();lists();$("li-"+k).focus();};
+  bindAdd("li-"+k,"la-"+k,add);}
+const retDue=()=>S.lists.ret.filter(x=>!x.done&&x.by&&Math.round((parse(x.by)-parse(today()))/864e5)<=3);
+
 /* ---------- timer ---------- */
 const C=458.67;
 function pres(){$("pres").innerHTML=[25,50,90].map(m=>`<button class="pre ${S.preset===m?"on":""}" data-m="${m}">${m}m</button>`).join("");}
@@ -909,8 +980,8 @@ setInterval(tick,500);
 
 function render(){
   const r=route();nav();selects();
-  $("v-home").hidden=r!=="home";$("v-proj").hidden=!pById(r)||r==="cep";$("v-cep").hidden=r!=="cep";$("v-cal").hidden=r!=="calendar";$("v-tasks").hidden=r!=="tasks";$("v-notes").hidden=r!=="notes";
-  if(r==="home")home();else if(r==="calendar")calRender();else if(r==="tasks")all();else if(r==="notes")notes();else if(r==="cep")cep();else proj(r);
+  $("v-home").hidden=r!=="home";$("v-proj").hidden=!pById(r)||r==="cep";$("v-cep").hidden=r!=="cep";$("v-cal").hidden=r!=="calendar";$("v-tasks").hidden=r!=="tasks";$("v-notes").hidden=r!=="notes";$("v-lists").hidden=r!=="lists";
+  if(r==="home")home();else if(r==="calendar")calRender();else if(r==="tasks")all();else if(r==="notes")notes();else if(r==="lists")lists();else if(r==="cep")cep();else proj(r);
   pres();tick();
 }
 let last=route();
