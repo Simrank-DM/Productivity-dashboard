@@ -290,6 +290,22 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px}
     <div class="hd"><h2>Done</h2><span class="sub" id="pDoneN"></span></div>
     <ul class="tasks" id="pDone"></ul>
   </div>
+  <div class="card s12">
+<style>
+.ideas{display:flex;flex-wrap:wrap;gap:8px}
+.idea{display:inline-flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--c,#A8CBE8) 30%,var(--card));border-radius:14px;padding:8px 6px 8px 14px}
+.idea b{font-weight:700}
+.idea small{color:var(--muted);font-size:12.5px}
+.idea button{border:0;background:none;width:32px;height:32px;border-radius:9px;color:var(--muted);display:grid;place-items:center;padding:0}
+.idea button:hover{background:var(--card)}
+.idea .fav{color:#C99700}
+.iform{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+@media(min-width:620px){.iform{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}
+</style>
+    <div class="hd"><h2>Ideas &amp; names</h2><span class="sub" id="pIdeaN">Star the ones you like</span></div>
+    <div class="ideas" id="pIdeas"></div>
+    <div class="iform"><input type="text" id="iIn" placeholder="Name or idea"><input type="text" id="iNote" placeholder="Note (optional), like what it means"><button class="btn" id="iAdd">Add</button></div>
+  </div>
 </section>
 
 <!-- CEP -->
@@ -615,6 +631,19 @@ if(!S.seeded4){for(const p of S.projects){const s=SEED.find(x=>x.id===p.id);if(s
   S.seeded4=1;}
 for(const t of S.tasks){if(!t.created){t.created=t.date||today();if(t.done)t.doneOn=t.date;delete t.date;}}
 S.water=S.water||{};S.mood=S.mood||{};S.sleep=S.sleep||{};S.fitness=S.fitness||[];S.blocks=S.blocks||[];S.notelist=S.notelist||[];S.notes=S.notes||{};
+function seed5(){if(S.seeded5)return;
+  const NP=[["amber-rituals",{id:"amber-rituals",name:"Amber Rituals",sub:"Skincare",icon:"bi-droplet-half",color:"#F2C6B4"},"amber-living"],
+    ["symiere",{id:"symiere",name:"Symiere",sub:"Jewelry",icon:"bi-stars",color:"#F5E09A"},"princess-ave"],
+    ["food",{id:"food",name:"Food / Restaurant",sub:"Names and ideas",icon:"bi-cup-hot",color:"#F4A99A"},null]];
+  for(const[id,p,after]of NP)if(!S.projects.some(x=>x.id===id)){const i=after?S.projects.findIndex(x=>x.id===after):-1;if(i>=0)S.projects.splice(i+1,0,p);else S.projects.push(p);}
+  for(const[id,text]of[["seed-pa-1","Create collection"],["seed-pa-2","Website update"],["seed-pa-3","Create graphics"]])
+    if(!S.tasks.some(t=>t.id===id))S.tasks.push({id,text,p:"princess-ave",due:"",done:false,created:today()});
+  S.lists=S.lists||{todo:[],buy:[],ret:[]};
+  if(!S.lists.buy.some(x=>x.id==="seed-buy-1"))S.lists.buy.push({id:"seed-buy-1",text:"3D printer",done:false,created:today()});
+  S.ideas=S.ideas||{};S.ideas.food=S.ideas.food||[];
+  for(const[id,text,note]of[["seed-f-1","Aalu","potato fries"],["seed-f-2","Pink City Garden",""]])if(!S.ideas.food.some(x=>x.id===id))S.ideas.food.push({id,text,note,fav:false});
+  S.seeded5=1;}
+seed5();
 if(S.dump&&S.dump.trim()){S.notelist.push({id:uid(),title:"Brain dump",body:S.dump,p:"",pinned:false,updated:Date.now()});S.dump="";}
 var ready=false;
 const save=()=>{if(ready)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(ready)queuePush();};
@@ -794,7 +823,14 @@ function proj(id){
   $("pDoneN").textContent=dn.length?`${dn.length} total`:"";
   $("pDone").innerHTML=dn.length?dn.slice(0,12).map(t=>row(t,false)).join(""):`<li class="empty">Finished tasks show up here.</li>`;
   if(document.activeElement!==$("pNotes"))$("pNotes").value=S.notes[id]||"";
+  const I=(S.ideas||{})[id]||[];$("pIdeas").style.setProperty("--c",p.color);
+  $("pIdeaN").textContent=I.length?`${I.length} idea${I.length>1?"s":""} · ${I.filter(x=>x.fav).length} starred`:"Star the ones you like";
+  $("pIdeas").innerHTML=I.length?[...I].sort((a,b)=>b.fav-a.fav).map(x=>`<span class="idea"><b>${esc(x.text)}</b>${x.note?`<small>${esc(x.note)}</small>`:""}<button class="${x.fav?"fav":""}" data-ifav="${x.id}" aria-label="${x.fav?"Unstar":"Star"} ${esc(x.text)}"><i class="bi ${x.fav?"bi-star-fill":"bi-star"}"></i></button><button data-idel="${x.id}" aria-label="Delete ${esc(x.text)}"><i class="bi bi-x-lg"></i></button></span>`).join(""):`<div class="empty" style="width:100%">No ideas yet. Jot down names, concepts or anything worth trying.</div>`;
 }
+$("pIdeas").onclick=e=>{const f=e.target.closest("[data-ifav]"),d=e.target.closest("[data-idel]");if(!f&&!d)return;S.ideas=S.ideas||{};const L=S.ideas[curP.id]||[];
+  if(f){const x=L.find(y=>y.id===f.dataset.ifav);x.fav=!x.fav;}if(d)S.ideas[curP.id]=L.filter(y=>y.id!==d.dataset.idel);save();proj(curP.id);};
+const addIdea=()=>{const v=$("iIn").value.trim();if(!v)return;S.ideas=S.ideas||{};(S.ideas[curP.id]=S.ideas[curP.id]||[]).push({id:uid(),text:v,note:$("iNote").value.trim(),fav:false});$("iIn").value="";$("iNote").value="";save();proj(curP.id);$("iIn").focus();};
+bindAdd("iIn","iAdd",addIdea);$("iNote").onkeydown=e=>{if(e.key==="Enter")addIdea();};
 bindAdd("pTIn","pTAdd",()=>addTask("pTIn",curP.id,$("pTDue").value,"pTDue"));
 let pst;$("pNotes").oninput=e=>{S.notes[curP.id]=e.target.value;save();$("pSv").textContent="Saved";clearTimeout(pst);pst=setTimeout(()=>$("pSv").textContent="",1200);};
 $("pFocus").onclick=()=>{$("tProj").value=curP.id;location.hash="home";setTimeout(()=>$("timer").scrollIntoView({behavior:"smooth",block:"center"}),80);};
@@ -1021,7 +1057,7 @@ async function push(keep){
   if(r.status===409||r.status===422){await pull();if(SY.sha)body.sha=SY.sha;else delete body.sha;r=await gh("PUT",body);}
   if(!r.ok)throw why(r);const j=await r.json();SY.sha=j.content.sha;SY.last=Date.now();saveSY();
 }
-function ensure(){for(const k of["water","mood","sleep","notes"])S[k]=S[k]||{};for(const k of["fitness","blocks","notelist","cepDone","habits","tasks","sessions","projects"])S[k]=S[k]||[];S.lists=S.lists||{todo:[],buy:[],ret:[]};}
+function ensure(){S.ideas=S.ideas||{};seed5();for(const k of["water","mood","sleep","notes"])S[k]=S[k]||{};for(const k of["fitness","blocks","notelist","cepDone","habits","tasks","sessions","projects"])S[k]=S[k]||[];S.lists=S.lists||{todo:[],buy:[],ret:[]};}
 function queuePush(){if(!SY.on||!SY.token)return;syState="pending";syncUI();clearTimeout(pushT);pushT=setTimeout(doPush,4000);}
 async function doPush(keep){if(busy){clearTimeout(pushT);pushT=setTimeout(doPush,1500);return;}clearTimeout(pushT);pushT=null;busy=true;syState="busy";syncUI();
   try{await push(keep);syState="ok";syErr="";}catch(e){syState="error";syErr=e.message;}busy=false;syncUI();}
